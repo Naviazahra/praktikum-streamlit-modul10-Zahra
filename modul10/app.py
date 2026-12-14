@@ -45,9 +45,9 @@ else:
 daftar_kode = rahasia("kode_akses")
 peran = "admin"  # bawaan jika secrets belum diatur
 
-if isinstance(daftar_kode, dict):
+if daftar_kode and "admin" in daftar_kode:
     kode = st.sidebar.text_input("Kode akses", type="password")
-    if kode == daftar_kode.get("admin"):
+    if kode == daftar_kode["admin"]:
         peran = "admin"
     elif kode == daftar_kode.get("tamu"):
         peran = "tamu"
@@ -104,29 +104,4 @@ k1, k2, k3, k4 = st.columns(4)
 k1.metric("Total Omzet", rupiah(hasil["total"].sum()))
 k2.metric("Transaksi", len(hasil))
 k3.metric("Unit Terjual", int(hasil["jumlah"].sum()))
-k4.metric("Rata-rata/Transaksi", rupiah(hasil["total"].mean()))
-
-kiri, kanan = st.columns(2)
-with kiri:
-    st.subheader("Omzet per Kategori")
-    per_kategori = hasil.groupby("kategori", as_index=False)["total"].sum()
-    st.bar_chart(per_kategori, x="kategori", y="total")
-
-with kanan:
-    st.subheader("Tren Omzet Bulanan")
-    tren = hasil.set_index("tanggal")["total"].resample("MS").sum().rename("omzet")
-    st.line_chart(tren)
-
-st.subheader("Data Terfilter")
-st.dataframe(hasil, hide_index=True)
-
-# Pembatasan tombol unduh hanya untuk peran admin
-if peran == "admin":
-    st.download_button(
-        "Unduh data terfilter (CSV)",
-        data=hasil.to_csv(index=False).encode("utf-8"),
-        file_name="penjualan_terfilter.csv",
-        mime="text/csv",
-    )
-else:
-    st.caption("🔒 Fitur unduh data hanya tersedia untuk peran Admin.")
+k4.metric("Rata-rata/Transaksi", rupiah
