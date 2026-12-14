@@ -35,14 +35,27 @@ def siapkan(df):
 def muat_bawaan(path):
     return siapkan(pd.read_csv(path))
 
-# 2. Kode akses (opsional): aktif hanya bila KODE_AKSES ada di secrets
-kode_benar = rahasia("KODE_AKSES")
-if kode_benar:
+# --- Penanda Lingkungan (Poin 3) ---
+if rahasia("LINGKUNGAN") == "server":
+    st.info("🌐 **MODE SERVER** — Aplikasi berjalan di Streamlit Community Cloud")
+else:
+    st.warning("💻 **MODE LOKAL** — Aplikasi berjalan di lingkungan lokal")
+
+# 2. Kode akses bertingkat (Poin 2): mendukung peran admin dan tamu
+daftar_kode = rahasia("kode_akses")
+peran = "admin"  # bawaan jika secrets belum diatur
+
+if isinstance(daftar_kode, dict):
     kode = st.sidebar.text_input("Kode akses", type="password")
-    if kode != kode_benar:
+    if kode == daftar_kode.get("admin"):
+        peran = "admin"
+    elif kode == daftar_kode.get("tamu"):
+        peran = "tamu"
+    else:
         st.title("Dasbor Penjualan")
         st.info("Masukkan kode akses pada sidebar untuk membuka dasbor.")
         st.stop()
+    st.sidebar.success(f"Masuk sebagai peran: **{peran.upper()}**")
 
 # 3. Sumber data: berkas bawaan atau unggahan pengguna
 st.sidebar.header("Pengaturan")
@@ -107,9 +120,13 @@ with kanan:
 st.subheader("Data Terfilter")
 st.dataframe(hasil, hide_index=True)
 
-st.download_button(
-    "Unduh data terfilter (CSV)",
-    data=hasil.to_csv(index=False).encode("utf-8"),
-    file_name="penjualan_terfilter.csv",
-    mime="text/csv",
-)
+# Pembatasan tombol unduh hanya untuk peran admin
+if peran == "admin":
+    st.download_button(
+        "Unduh data terfilter (CSV)",
+        data=hasil.to_csv(index=False).encode("utf-8"),
+        file_name="penjualan_terfilter.csv",
+        mime="text/csv",
+    )
+else:
+    st.caption("🔒 Fitur unduh data hanya tersedia untuk peran Admin.")
